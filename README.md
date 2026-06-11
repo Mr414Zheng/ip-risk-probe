@@ -114,7 +114,7 @@ python -m pip install streamlit
 启动 Web UI：
 
 ```powershell
-python -m streamlit run streamlit_app.py
+python -m streamlit run streamlit_app.py --server.port=8511
 ```
 
 Windows 下也可以双击或执行：
@@ -123,10 +123,11 @@ Windows 下也可以双击或执行：
 .\start_streamlit_ui.bat
 ```
 
-启动脚本会检查 Python 和 Streamlit。如果缺少 Streamlit，它会提示安装命令，但不会自动安装依赖。
+启动脚本会检查 Python 和 Streamlit，并固定使用 `http://localhost:8511/`。如果缺少 Streamlit，它会提示安装命令，但不会自动安装依赖。
 
 Web UI 支持：
 
+- 中文 / English 界面切换
 - 当前网络分析
 - 指定 IP 分析
 - 超时和支持地区配置

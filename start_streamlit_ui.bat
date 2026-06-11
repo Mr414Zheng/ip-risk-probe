@@ -2,6 +2,7 @@
 setlocal
 cd /d "%~dp0"
 
+set "STREAMLIT_PORT=8511"
 set "PYTHON_EXE="
 where python >nul 2>nul
 if %errorlevel%==0 set "PYTHON_EXE=python"
@@ -33,4 +34,5 @@ if errorlevel 1 (
   exit /b 1
 )
 
-%PYTHON_EXE% -m streamlit run streamlit_app.py
+echo Starting IP Risk Probe Web UI on http://localhost:%STREAMLIT_PORT%/
+%PYTHON_EXE% -m streamlit run streamlit_app.py --server.port=%STREAMLIT_PORT% --server.headless=false --browser.gatherUsageStats=false

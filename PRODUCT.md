@@ -174,7 +174,7 @@ Streamlit 是可选依赖，不影响命令行工具的标准库运行方式。�
 
 ```powershell
 python -m pip install streamlit
-python -m streamlit run streamlit_app.py
+python -m streamlit run streamlit_app.py --server.port=8511
 ```
 
 Windows 也可以双击或在终端执行：
@@ -184,6 +184,12 @@ Windows 也可以双击或在终端执行：
 ```
 
 启动脚本会尝试使用系统 Python、`py -3` 或 Codex 运行时内置 Python。如果当前 Python 未安装 Streamlit，脚本会给出明确提示和安装命令，但不会自动安装任何依赖。
+
+Web UI 默认固定在：
+
+```text
+http://localhost:8511/
+```
 
 ## 6. 输出字段说明
 
