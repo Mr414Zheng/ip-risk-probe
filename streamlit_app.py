@@ -26,7 +26,6 @@ TEXT = {
         "specified_ip": "指定 IP",
         "ip_address": "IP 地址",
         "timeout": "请求超时（秒）",
-        "supported_countries": "支持地区代码",
         "no_network": "无网络模式",
         "run_analysis": "开始分析",
         "spinner": "正在分析 IP 风险...",
@@ -78,7 +77,6 @@ TEXT = {
         "specified_ip": "Specified IP",
         "ip_address": "IP address",
         "timeout": "Request timeout (seconds)",
-        "supported_countries": "Supported countries",
         "no_network": "No network mode",
         "run_analysis": "Run analysis",
         "spinner": "Running IP risk analysis...",
@@ -125,10 +123,10 @@ TEXT = {
 
 VERDICT_LABELS = {
     "zh": {
-        "allow_like": "类似允许通过",
-        "allow_with_monitoring": "允许但建议监控",
-        "challenge_or_manual_review": "建议挑战或人工审核",
-        "block_like": "类似阻断",
+        "allow_like": "低风险，可放行",
+        "allow_with_monitoring": "可放行，建议观察",
+        "challenge_or_manual_review": "需验证或人工复核",
+        "block_like": "高风险，建议拦截",
     },
     "en": {
         "allow_like": "Allow-like",
@@ -167,7 +165,6 @@ def build_options(form_values: dict[str, Any]) -> ProbeOptions:
         ip=form_values["ip"] or None,
         timeout=form_values["timeout"],
         no_network=form_values["no_network"],
-        supported_countries=form_values["supported_countries"] or None,
     )
 
 
@@ -263,7 +260,6 @@ def main() -> None:
         if mode == specified_ip:
             ip = st.text_input(tr(lang, "ip_address"), placeholder="8.8.8.8")
         timeout = st.slider(tr(lang, "timeout"), min_value=1.0, max_value=15.0, value=4.0, step=0.5)
-        supported_countries = st.text_input(tr(lang, "supported_countries"), placeholder="US,JP,SG")
         no_network = st.checkbox(tr(lang, "no_network"), value=False)
 
         run_clicked = st.button(tr(lang, "run_analysis"), type="primary", use_container_width=True)
@@ -272,7 +268,6 @@ def main() -> None:
         values = {
             "ip": ip,
             "timeout": timeout,
-            "supported_countries": supported_countries,
             "no_network": no_network,
         }
         with st.spinner(tr(lang, "spinner")):

@@ -139,8 +139,8 @@ def score_risk(
             Finding(
                 "medium",
                 16,
-                "本机时区/语言与 IP 地区不一致",
-                f"本机信号像 {local_country_hint}，但 IP 情报共识是 {country}。",
+                "本机地区/语言信号与 IP 地区不一致",
+                f"本机地区和语言信号像 {local_country_hint}，但 IP 情报共识是 {country}。",
             )
         )
 
