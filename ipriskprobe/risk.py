@@ -36,6 +36,48 @@ def local_timezone_country_hint(device: dict[str, Any]) -> str | None:
     return None
 
 
+def add_getgpt_findings(findings: list[Finding], getgpt_intel: dict[str, Any] | None) -> None:
+    if not getgpt_intel or not getgpt_intel.get("available"):
+        return
+
+    risk_level = str(getgpt_intel.get("risk_level") or "").strip().lower()
+    risk_score = getgpt_intel.get("risk_score")
+    risk_tags = [str(item) for item in getgpt_intel.get("risk_tags") or [] if str(item).strip()]
+    if risk_level and risk_level not in {"safe", "low", "none", "unknown"}:
+        points = 30 if risk_level in {"high", "critical", "danger", "dangerous"} else 18
+        severity = "high" if points >= 30 else "medium"
+        findings.append(
+            Finding(
+                severity,
+                points,
+                "GetGPT 标记 IP 风险等级",
+                f"getgpt.pro 返回 riskLevel={getgpt_intel.get('risk_level')}。",
+            )
+        )
+
+    if isinstance(risk_score, (int, float)) and risk_score > 0:
+        points = min(30, max(5, round(float(risk_score) / 4)))
+        severity = "high" if points >= 25 else "medium" if points >= 12 else "low"
+        findings.append(
+            Finding(
+                severity,
+                points,
+                "GetGPT IP 风险分",
+                f"getgpt.pro 返回 riskScore={risk_score}。",
+            )
+        )
+
+    if risk_tags:
+        findings.append(
+            Finding(
+                "medium",
+                15,
+                "GetGPT 风险标签",
+                f"getgpt.pro 返回风险标签: {', '.join(risk_tags[:8])}。",
+            )
+        )
+
+
 def score_risk(
     public_ips: dict[str, dict[str, Any]],
     public_ip: str | None,
@@ -44,6 +86,7 @@ def score_risk(
     rdns: str | None,
     header_resolution: dict[str, Any],
     supported_countries: set[str] | None,
+    getgpt_intel: dict[str, Any] | None = None,
 ) -> tuple[int, str, list[Finding]]:
     findings: list[Finding] = []
 
@@ -138,6 +181,8 @@ def score_risk(
         findings.append(
             Finding("medium", 25, "情报源标记为托管网络", f"标记来源: {', '.join(flags['hosting'])}")
         )
+
+    add_getgpt_findings(findings, getgpt_intel)
 
     if device.get("env_proxy"):
         findings.append(

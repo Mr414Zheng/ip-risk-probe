@@ -16,6 +16,7 @@ IP Risk Probe 是一个本地 IP 风险诊断工具，用于查询当前电脑�
 - 可信代理头解析
 - 本机设备、时区、语言和代理环境信号
 - ASN、运营商、反向 DNS、云厂商/代理关键词识别
+- getgpt.pro 第三方风险等级、分数和标签
 - 合规地区、地区不一致、代理/托管网络等风险加权
 
 本产品不代表 OpenAI 内部实现，也不包含任何 OpenAI 未公开规则。
@@ -46,6 +47,7 @@ IP Risk Probe 是一个本地 IP 风险诊断工具，用于查询当前电脑�
 - `ipapi.co`
 - `ipinfo.io`
 - `ip-api.com`
+- `getgpt.pro/api/analyze-ip`
 
 聚合字段包括：
 
@@ -55,6 +57,7 @@ IP Risk Probe 是一个本地 IP 风险诊断工具，用于查询当前电脑�
 - ISP/组织
 - ASN
 - 是否被情报源标记为 proxy 或 hosting
+- getgpt.pro 返回的 `riskLevel`、`riskScore`、`riskTags`、地理、ASN、币种和旗帜字段
 
 ### 3.3 可信代理头解析
 
@@ -97,8 +100,6 @@ python ip_risk_probe.py `
 - 一键分析当前网络
 - 分析指定 IP
 - 配置请求超时和支持地区
-- 输入可信代理网段、连接对端 IP 和 HTTP 请求头
-- 预览可信代理头解析结果
 - 查看风险分、判定、发现项、IP 情报、本机上下文和原始 JSON
 - 下载 JSON 报告
 
@@ -117,6 +118,9 @@ python ip_risk_probe.py `
 | 组织、ASN 或反向 DNS 疑似 VPN/代理/Tor | 35 |
 | 情报源标记为 proxy | 35 |
 | 情报源标记为 hosting | 25 |
+| GetGPT 返回非安全风险等级 | 18-30 |
+| GetGPT 返回正风险分 | 5-30 |
+| GetGPT 返回风险标签 | 15 |
 | 本机存在代理环境变量 | 8 |
 | 提供了代理头但连接对端不可信 | 12 |
 | 无法确认公网 IP | 20 |
@@ -217,6 +221,7 @@ JSON 输出适合后续接入其他系统，顶层字段包括：
 - `public_ip_probes`
 - `ip_intel_summary`
 - `ip_intel_raw`
+- `getgpt_intel`
 - `device_context`
 - `windows_network_hint`
 - `trusted_header_resolution`
@@ -225,7 +230,7 @@ JSON 输出适合后续接入其他系统，顶层字段包括：
 
 ## 7. 隐私与安全边界
 
-工具会向公开 IP 查询服务发送网络请求。第三方服务会看到你的公网 IP 和请求时间。
+工具会向公开 IP 查询服务发送网络请求，包括 `https://getgpt.pro/api/analyze-ip?ip={ip}`。第三方服务会看到被查询的 IP、你的请求来源 IP 和请求时间。指定 IP 分析会把输入的 IP 发送给第三方情报服务；离线模式不会访问这些外部端点。
 
 工具不会：
 
@@ -259,7 +264,7 @@ OpenAI 公开隐私政策说明其服务会收集 IP 地址、请求时间、浏
 - `--no-network` 能在无外网环境中运行
 - 代理头只在可信代理网段命中时才被采纳
 - 所有风险项都能在输出中说明原因和加分
-- 可选 Streamlit Web UI 能复用同一套 IP 采集、可信代理头解析和风险评分逻辑
+- 可选 Streamlit Web UI 能复用同一套 IP 采集、第三方情报聚合和风险评分逻辑
 - Windows 一键启动脚本能启动 Web UI，并在缺少 Streamlit 时清晰提示
 
 ## 10. 后续可扩展方向

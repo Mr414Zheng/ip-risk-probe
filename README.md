@@ -8,6 +8,7 @@ IP Risk Probe 是一个本地 IP 风险诊断工具，用于查询当前电脑�
 
 - 查询当前公网出口 IP
 - 聚合公开 IP 情报源
+- 接入 getgpt.pro IP 风险信号
 - 分析指定 IP
 - 解析可信代理链中的 HTTP 请求头
 - 采集本机时区、语言、代理环境和 Windows 网络提示
@@ -132,7 +133,6 @@ Web UI 支持：
 - 指定 IP 分析
 - 超时和支持地区配置
 - no-network 模式
-- 可信代理头预览
 - 风险发现项查看
 - IP 情报、本机上下文和原始 JSON 查看
 - JSON 报告下载
@@ -159,6 +159,7 @@ Web UI 支持：
 - `public_ip_probes`
 - `ip_intel_summary`
 - `ip_intel_raw`
+- `getgpt_intel`
 - `device_context`
 - `windows_network_hint`
 - `trusted_header_resolution`
@@ -193,7 +194,7 @@ python ip_risk_probe.py --no-network --ip 8.8.8.8 --json
 
 ## 隐私说明
 
-默认联网模式会访问公开 IP 查询和 IP 情报服务，第三方服务会看到你的公网 IP 和请求时间。
+默认联网模式会访问公开 IP 查询和 IP 情报服务，包括 `https://getgpt.pro/api/analyze-ip?ip={ip}`。第三方服务会看到被查询的 IP、你的请求来源 IP 和请求时间。指定 IP 分析会把你输入的 IP 发送给第三方情报服务；`--no-network` 不会访问这些外部端点。
 
 工具不会：
 

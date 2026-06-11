@@ -7,7 +7,7 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-from .config import INTEL_ENDPOINTS, PUBLIC_IP_ENDPOINTS, USER_AGENT
+from .config import GETGPT_ANALYZE_IP_ENDPOINT, INTEL_ENDPOINTS, PUBLIC_IP_ENDPOINTS, USER_AGENT
 from .intel import normalize_country, normalize_ip, parse_cloudflare_trace, parse_json
 
 
@@ -59,6 +59,11 @@ def collect_ip_intel(ip: str, timeout: float) -> dict[str, dict[str, Any]]:
             error = payload.get("message") or error
         results[name] = {"status": status, "error": error, "raw": payload}
     return results
+
+
+def collect_getgpt_intel(ip: str, timeout: float) -> dict[str, Any]:
+    status, body, error = http_get(GETGPT_ANALYZE_IP_ENDPOINT.format(ip=ip), timeout)
+    return {"status": status, "error": error, "raw": parse_json(body)}
 
 
 def reverse_dns(ip: str | None) -> str | None:

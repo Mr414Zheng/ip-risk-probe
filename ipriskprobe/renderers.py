@@ -13,6 +13,7 @@ def render_json(report: dict[str, Any]) -> str:
 def print_table(report: dict[str, Any]) -> None:
     risk = report["risk"]
     intel = report["ip_intel_summary"]
+    getgpt = (report.get("getgpt_intel") or {}).get("normalized") or {}
     print("IP Risk Probe")
     print("=" * 52)
     print(f"Public IP      : {report.get('public_ip') or 'unknown'}")
@@ -21,6 +22,13 @@ def print_table(report: dict[str, Any]) -> None:
     print(f"Region/City    : {intel.get('region') or 'unknown'} / {intel.get('city') or 'unknown'}")
     print(f"Timezone       : {intel.get('timezone') or 'unknown'}")
     print(f"Org / ASN      : {intel.get('org') or 'unknown'} / {intel.get('asn') or 'unknown'}")
+    print(
+        "GetGPT risk    : "
+        f"{getgpt.get('risk_level') or 'unknown'} / "
+        f"{getgpt.get('risk_score') if getgpt.get('risk_score') is not None else 'unknown'}"
+    )
+    if getgpt.get("risk_tags"):
+        print(f"GetGPT tags    : {', '.join(getgpt['risk_tags'])}")
     print(f"Risk score     : {risk['score']}/100")
     print(f"Verdict        : {risk['verdict']}")
     print()

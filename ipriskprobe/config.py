@@ -15,6 +15,8 @@ INTEL_ENDPOINTS = {
     "ip-api": "http://ip-api.com/json/{ip}?fields=status,message,country,countryCode,regionName,city,lat,lon,timezone,isp,org,as,asname,proxy,hosting,query",
 }
 
+GETGPT_ANALYZE_IP_ENDPOINT = "https://getgpt.pro/api/analyze-ip?ip={ip}"
+
 DATACENTER_KEYWORDS = {
     "akamai",
     "alibaba",
