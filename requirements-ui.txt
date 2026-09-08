@@ -1,0 +1,2 @@
+# 保持与 macOS 上已有的 Python 3.9.6 兼容。
+streamlit==1.50.0

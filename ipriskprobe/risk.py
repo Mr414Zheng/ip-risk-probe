@@ -140,7 +140,7 @@ def score_risk(
                 "medium",
                 16,
                 "本机地区/语言信号与 IP 地区不一致",
-                f"本机地区和语言信号像 {local_country_hint}，但 IP 情报共识是 {country}。",
+                f"本机地区和语言信号像 {local_country_hint}，但可用 IP 地区线索是 {country}（来源: {', '.join((intel_summary.get('country_sources') or {}).keys()) or 'unknown'}）。",
             )
         )
 
@@ -184,13 +184,15 @@ def score_risk(
 
     add_getgpt_findings(findings, getgpt_intel)
 
-    if device.get("env_proxy"):
+    proxy_environment = {key: value for key, value in (device.get("env_proxy") or {}).items() if key.lower() in {"http_proxy", "https_proxy", "all_proxy"}}
+    effective_proxies = (device.get("proxy_context") or {}).get("effective_proxies") or {}
+    if proxy_environment or effective_proxies:
         findings.append(
             Finding(
                 "low",
                 8,
-                "本机存在代理环境变量",
-                f"检测到环境变量: {', '.join(sorted(device['env_proxy'].keys()))}",
+                "本机存在代理配置",
+                f"配置来源: {(device.get('proxy_context') or {}).get('source') or 'environment'}；环境变量: {', '.join(sorted(proxy_environment)) or '无'}。这只表示存在代理配置，不等同于 IP 已被标记为代理。",
             )
         )
 

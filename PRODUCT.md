@@ -121,20 +121,34 @@ python ip_risk_probe.py `
 | GetGPT 返回非安全风险等级 | 18-30 |
 | GetGPT 返回正风险分 | 5-30 |
 | GetGPT 返回风险标签 | 15 |
-| 本机存在代理环境变量 | 8 |
+| 本机存在代理配置（环境变量、系统或显式指定） | 8 |
 | 提供了代理头但连接对端不可信 | 12 |
 | 无法确认公网 IP | 20 |
 
 ### 4.1 判定等级
 
+在计算最终判定前检查数据覆盖：必须有被分析 IP、至少一个有效情报源、地区线索，以及组织/ASN 或明确风险情报。资料不足和离线模式输出 `risk.score=null`、`risk.verdict=insufficient_data`，不把接口失败解释为低风险或直接加分。已知信号的累计分保存在 `risk.signal_score`。
+
+`data_quality` 分为 complete、partial、insufficient、offline，并记录可用、失败和未请求来源，以及地区、网络身份、风险信号的覆盖情况。满足最低条件但仍有资料缺失时，可以展示估算分数，界面必须同时提示限制。
+
 | 分数 | verdict | 含义 |
 |---:|---|---|
-| 0-24 | `allow_like` | 类似允许通过 |
-| 25-49 | `allow_with_monitoring` | 允许但建议监控 |
+| 0-24 | `allow_like` | 可用资料中暂未发现明显风险 |
+| 25-49 | `allow_with_monitoring` | 存在风险信号，需要关注 |
 | 50-74 | `challenge_or_manual_review` | 建议挑战、二次验证或人工审核 |
 | 75-100 | `block_like` | 类似阻断或强审核 |
 
 这些等级是产品化估算，不是任何真实平台的处置承诺。
+
+### 4.2 地区来源与网络诊断
+
+地区优先来自 IP 情报源（含 GetGPT）。缺少地区情报时，可使用与被分析 IP 一致的出口探针地区作为备用，并记录单一来源或冲突状态。失败载荷、空响应和返回其他 IP 的资料不参与汇总；ifconfig 的国家代码读取 `country_iso`。
+
+Mac 的 auto 请求方式优先使用系统 curl，其他平台使用 Python urllib，也允许显式选择。默认超时为 12 秒，暂时性失败重试 1 次，各情报源并行查询；限流、拒绝访问、证书错误或要求等待的响应不立即重试。每个来源保留响应状态、失败类型、耗时和尝试记录，HTTP 成功与情报可用分别判断。
+
+代理配置按显式参数、环境变量、系统配置解析，不因请求失败自动切换为直连；凭证在报告中脱敏。Mac 显示系统代理与隧道接口，隧道存在不构成 VPN 使用结论。反向 DNS 有独立的 5 秒等待上限。CLI 增加 `--transport`、`--retries`、`--proxy`；浏览器提供对应网络设置。
+
+报告 schema 升为 1.1，新增 `data_quality`、`request_context`、`generated_at`、`analysis_elapsed_ms` 和 `reverse_dns_result`。消费方需兼容可空风险分与 `insufficient_data`，不应只读取数字分数。
 
 ## 5. 命令示例
 
@@ -174,10 +188,14 @@ python ip_risk_probe.py --no-network
 
 ### 5.6 启动 Streamlit Web UI
 
-Streamlit 是可选依赖，不影响命令行工具的标准库运行方式。显式安装后可启动 Web UI：
+Streamlit 是可选依赖，不影响命令行工具的标准库运行方式。Mac 用户可双击 `start_streamlit_ui.command`，首次自动在项目 `.venv` 中安装固定版本的界面依赖，服务就绪后打开默认浏览器。需要 Python 3.9+（不支持 3.9.7）；不自动安装 Python 或 Homebrew，也不修改系统 Python。
+
+Mac 服务仅监听 `http://127.0.0.1:8511/`，关闭使用统计。再次双击会复用已启动的本项目服务，安装或启动中则提示查看原终端。按 `Control+C` 或关闭启动终端可停止服务，关闭浏览器不会停止服务。端口被其他程序占用时提示错误，不终止其他程序。环境准备失败可以修复后重试，已有虚拟环境不会被自动删除。服务启动超时为 60 秒，日志写入项目 `.runtime/streamlit.log`。
+
+也可以显式安装后启动 Web UI：
 
 ```powershell
-python -m pip install streamlit
+python -m pip install -r requirements-ui.txt
 python -m streamlit run streamlit_app.py --server.port=8511
 ```
 
@@ -187,7 +205,7 @@ Windows 也可以双击或在终端执行：
 .\start_streamlit_ui.bat
 ```
 
-启动脚本会尝试使用系统 Python、`py -3` 或 Codex 运行时内置 Python。如果当前 Python 未安装 Streamlit，脚本会给出明确提示和安装命令，但不会自动安装任何依赖。
+Windows 启动脚本会尝试使用系统 Python、`py -3` 或 Codex 运行时内置 Python。如果当前 Python 未安装 Streamlit，脚本会给出明确提示和安装命令，但不会自动安装任何依赖。
 
 Web UI 默认固定在：
 
@@ -266,6 +284,7 @@ OpenAI 公开隐私政策说明其服务会收集 IP 地址、请求时间、浏
 - 所有风险项都能在输出中说明原因和加分
 - 可选 Streamlit Web UI 能复用同一套 IP 采集、第三方情报聚合和风险评分逻辑
 - Windows 一键启动脚本能启动 Web UI，并在缺少 Streamlit 时清晰提示
+- Mac 双击脚本能自动准备独立环境、打开浏览器、复用运行实例并在终端退出时清理服务
 
 ## 10. 后续可扩展方向
 

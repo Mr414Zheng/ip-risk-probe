@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 
-from .config import DEFAULT_TIMEOUT_SECONDS
+from .config import DEFAULT_RETRIES, DEFAULT_TIMEOUT_SECONDS
 
 
 @dataclasses.dataclass
@@ -24,3 +24,6 @@ class ProbeOptions:
     peer_ip: str | None = None
     trusted_proxy_cidr: list[str] = dataclasses.field(default_factory=list)
     header: list[str] = dataclasses.field(default_factory=list)
+    retries: int = DEFAULT_RETRIES
+    transport: str = "auto"
+    proxy: str | None = None

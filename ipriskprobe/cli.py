@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from .config import DEFAULT_TIMEOUT_SECONDS
+from .config import DEFAULT_RETRIES, DEFAULT_TIMEOUT_SECONDS
 from .models import ProbeOptions
 from .renderers import print_table, render_json
 from .report import build_report
@@ -16,6 +16,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     )
     parser.add_argument("--ip", help="跳过公网 IP 探测，直接分析指定 IP。")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS, help="单个网络请求超时秒数。")
+    parser.add_argument("--retries", type=int, choices=(0, 1, 2), default=DEFAULT_RETRIES, help="暂时性连接失败的重试次数，默认 1；不自动重试限流或拒绝访问。")
+    parser.add_argument("--transport", choices=("auto", "curl", "urllib"), default="auto", help="请求方式；auto 在 Mac 优先使用系统 curl，其他平台使用 urllib。")
+    parser.add_argument("--proxy", help="本次请求使用的代理地址，例如 http://127.0.0.1:7897；留空时沿用环境或系统配置。")
     parser.add_argument("--no-network", action="store_true", help="不访问外部网络，只输出本机信号和可传入参数。")
     parser.add_argument("--json", action="store_true", help="输出完整 JSON 报告。")
     parser.add_argument(
@@ -47,12 +50,19 @@ def options_from_args(args: argparse.Namespace) -> ProbeOptions:
         peer_ip=args.peer_ip,
         trusted_proxy_cidr=args.trusted_proxy_cidr,
         header=args.header,
+        retries=args.retries,
+        transport=args.transport,
+        proxy=args.proxy,
     )
 
 
 def main(argv: list[str]) -> int:
     args = parse_args(argv)
-    report = build_report(options_from_args(args))
+    try:
+        report = build_report(options_from_args(args))
+    except (ValueError, OSError) as exc:
+        print(f"无法开始分析：{exc}")
+        return 2
     if args.json:
         print(render_json(report))
     else:

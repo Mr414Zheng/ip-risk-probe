@@ -1,6 +1,7 @@
 """Configuration constants for IP Risk Probe."""
 
-DEFAULT_TIMEOUT_SECONDS = 4.0
+DEFAULT_TIMEOUT_SECONDS = 12.0
+DEFAULT_RETRIES = 1
 USER_AGENT = "ip-risk-probe/1.0 (+local diagnostic tool)"
 
 PUBLIC_IP_ENDPOINTS = {

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import locale
-import os
 import platform
 import re
 import socket
@@ -11,16 +10,27 @@ import subprocess
 import time
 from typing import Any
 
+from .proxy import proxy_environment
 
-def collect_device_context() -> dict[str, Any]:
+
+def collect_device_context(resolve_hostname: bool = True) -> dict[str, Any]:
     hostname = socket.gethostname()
     local_ips: list[str] = []
     try:
-        for family, _, _, _, sockaddr in socket.getaddrinfo(hostname, None):
-            if family in (socket.AF_INET, socket.AF_INET6):
-                local_ips.append(str(sockaddr[0]))
-    except socket.gaierror:
+        if platform.system() == "Darwin":
+            output = subprocess.check_output(["/sbin/ifconfig"], timeout=3, text=True, stderr=subprocess.DEVNULL)
+            local_ips.extend(re.findall(r"\binet6?\s+([^\s]+)", output))
+        elif resolve_hostname:
+            for family, _, _, _, sockaddr in socket.getaddrinfo(hostname, None):
+                if family in (socket.AF_INET, socket.AF_INET6):
+                    local_ips.append(str(sockaddr[0]))
+    except (OSError, subprocess.SubprocessError):
         pass
+
+    try:
+        tunnel_interfaces = [name for _, name in socket.if_nameindex() if re.fullmatch(r"(?:utun|tun|tap)\d+", name)]
+    except (AttributeError, OSError):
+        tunnel_interfaces = []
 
     try:
         locale_name = locale.getlocale()[0]
@@ -35,11 +45,8 @@ def collect_device_context() -> dict[str, Any]:
         "utc_offset_minutes": -time.timezone // 60,
         "locale": locale_name,
         "local_ips": sorted(set(local_ips)),
-        "env_proxy": {
-            key: os.environ.get(key)
-            for key in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")
-            if os.environ.get(key)
-        },
+        "env_proxy": proxy_environment(),
+        "tunnel_interfaces": tunnel_interfaces,
     }
 
 

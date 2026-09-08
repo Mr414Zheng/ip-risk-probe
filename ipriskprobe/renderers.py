@@ -19,6 +19,8 @@ def print_table(report: dict[str, Any]) -> None:
     print(f"Public IP      : {report.get('public_ip') or 'unknown'}")
     print(f"Reverse DNS    : {report.get('reverse_dns') or 'unknown'}")
     print(f"Country        : {intel.get('country') or 'unknown'}")
+    if intel.get("country_sources"):
+        print(f"Country sources: {intel['country_sources']} ({intel.get('country_confidence')})")
     print(f"Region/City    : {intel.get('region') or 'unknown'} / {intel.get('city') or 'unknown'}")
     print(f"Timezone       : {intel.get('timezone') or 'unknown'}")
     print(f"Org / ASN      : {intel.get('org') or 'unknown'} / {intel.get('asn') or 'unknown'}")
@@ -29,17 +31,33 @@ def print_table(report: dict[str, Any]) -> None:
     )
     if getgpt.get("risk_tags"):
         print(f"GetGPT tags    : {', '.join(getgpt['risk_tags'])}")
-    print(f"Risk score     : {risk['score']}/100")
+    score_label = f"{risk['score']}/100" if risk["score"] is not None else "unavailable — insufficient data"
+    print(f"Risk score     : {score_label}")
+    print(f"Known signals  : {risk.get('signal_score', risk['score'])} points (not a completeness measure)")
     print(f"Verdict        : {risk['verdict']}")
+    quality = report.get("data_quality") or {}
+    if quality:
+        print(f"Data quality   : {quality['status']}; usable intel sources {len(quality['usable_sources'])}/{quality['requested_sources']} requested")
+        print(f"Limitations    : {', '.join(quality['reason_codes']) or 'none'}")
+    context = report.get("request_context") or {}
+    if context:
+        print(f"Requests       : {context['transport']}; timeout={context['timeout_seconds']}s; retries={context['retries']}")
     print()
 
     print("Findings")
     print("-" * 52)
     if not risk["findings"]:
-        print("No obvious high-risk signal found.")
+        print("No findings in the available data; this does not establish that the IP is safe.")
     for item in risk["findings"]:
         print(f"[{item['severity']}] +{item['points']} {item['title']}")
         print(f"  {item['detail']}")
+    print()
+
+    print("Source requests")
+    for name, item in {**report.get("public_ip_probes", {}), **report.get("ip_intel_raw", {}), "getgpt": report.get("getgpt_intel", {})}.items():
+        print(f"{name}: HTTP={item.get('status')}; usable={item.get('usable')}; {item.get('duration_ms', 0)}ms; attempts={len(item.get('attempts', []))}; error={item.get('error_type') or item.get('error') or 'none'}")
+        if item.get("error") and item.get("status") != "disabled":
+            print(f"  {item['error']}")
     print()
 
     header = report["trusted_header_resolution"]
@@ -61,5 +79,9 @@ def print_table(report: dict[str, Any]) -> None:
     print(f"Local IPs      : {', '.join(device.get('local_ips') or []) or 'unknown'}")
     if device.get("env_proxy"):
         print(f"Proxy env      : {', '.join(sorted(device['env_proxy'].keys()))}")
+    if device.get("proxy_context"):
+        print(f"Proxy config   : {device['proxy_context']}")
+    if device.get("tunnel_interfaces"):
+        print(f"Tunnel devices : {', '.join(device['tunnel_interfaces'])} (interface presence alone does not confirm VPN use)")
     print()
     print(report["disclaimer"])
